@@ -100,8 +100,8 @@ Optional symbols are hidden until configured.
 | VNAV mode                            | Vertical mode                                      | Number: 0 off, 1 ALT, 2 IAS, 3 VS, 4 ALT SEL, 5 GS, 6 GS armed                 |
 
 Range: altitude 0 to 99,999 ft (negative altitude shows 0), climb rate ±6,800 ft/min, turn rate
-±6 deg/s. **Pressure display** in the settings switches the altimeter setting between inHg, millibar
-and STD.
+±6 deg/s. **Standard pressure** in the settings shows STD instead of the altimeter setting.
+The tapes and vertical speed scale can also be metric, see [display units](units.md).
 
 ### Accepted topic types: EADI
 
@@ -146,7 +146,7 @@ follow, how far off that course it is, and the direction and distance to a stati
 | Course deviation | Offset of the green center bar              | Number, -1 to 1 or percent                                |
 | TO / FROM flag   | Direction arrow on the bar; 0 hides the bar | Number: 0 off, 1 TO, 2 FROM                               |
 | Bearing          | White arrow                                 | As heading                                                |
-| Distance         | `NM` readout                                | Number in NM, m or km                                     |
+| Distance         | `NM` or `km` readout                        | Number in NM, m or km                                     |
 
 The presets only set heading. With ArduPilot or PX4 through MAVROS,
 `mavros_msgs/msg/NavControllerOutput` can supply the rest: `.nav_bearing` for course,
@@ -244,11 +244,11 @@ Artificial horizon: the vehicle's bank and nose up or down angle.
 
 <img src="panels/altimeter.png" width="240" alt="Altimeter panel">
 
-Altitude in feet. The long hand shows hundreds, the short hand thousands, and the outer pointer tens
+Altitude in feet or [metres](units.md). On the feet dial, the long hand shows hundreds, the short hand thousands, and the outer pointer tens
 of thousands. The window on the right shows the altimeter setting; it does not correct the altitude.
 
 - **Signals**: altitude, altimeter setting (optional, 29.92 inHg when unset)
-- **Range**: altimeter setting 28.0 to 31.5 inHg
+- **Range**: altimeter setting 28.0 to 31.5 inHg or 940 to 1050 hPa
 
 ### Accepted topic types: Altimeter
 
@@ -275,11 +275,11 @@ of thousands. The window on the right shows the altimeter setting; it does not c
 
 <img src="panels/airspeed-indicator.png" width="240" alt="Airspeed Indicator panel">
 
-Airspeed in knots. The colored arcs are part of the artwork, are those of a light aircraft, and
+Airspeed in knots, [km/h, mph or m/s](units.md). The colored arcs are part of the artwork, are those of a light aircraft, and
 cannot be changed.
 
 - **Signals**: airspeed
-- **Range**: 0 to 235 kt
+- **Range**: 0 to 235 kt (435 km/h, 270 mph), or 0 to 60 m/s on the m/s dial
 
 ### Accepted topic types: Airspeed Indicator
 
@@ -357,10 +357,10 @@ circle in two minutes. The ball shows whether the turn is coordinated: it stays 
 
 <img src="panels/vertical-speed-indicator.png" width="240" alt="Vertical Speed Indicator panel">
 
-Climb or descent rate, marked in hundreds of feet per minute. The needle points left in level flight.
+Climb or descent rate, marked in hundreds of feet per minute or in [m/s](units.md). The needle points left in level flight.
 
 - **Signals**: climb rate
-- **Range**: ±2,000 ft/min
+- **Range**: ±2,000 ft/min or ±10 m/s
 
 ### Accepted topic types: Vertical Speed Indicator
 

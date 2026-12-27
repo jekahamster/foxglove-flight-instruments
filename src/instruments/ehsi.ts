@@ -2,6 +2,7 @@
 import { clamp, cosDeg, formatHeading, sinDeg } from "./math";
 import { LIME, MAGENTA, MEDIUM, WHITE, text } from "./text";
 import { Instrument, Layer } from "./types";
+import { displayUnit, toDisplay } from "../signals/displayUnits";
 
 const CENTER = { cx: 150, cy: 150 };
 const CDI_TO = 1;
@@ -11,7 +12,7 @@ export const ehsi: Instrument = {
   title: "EHSI",
   size: 300,
   signals: ["heading", "selHeading", "course", "courseDeviation", "cdi", "bearing", "distance"],
-  layers: (values) => {
+  layers: (values, { units }) => {
     const heading = values.heading ?? 0;
     const { course, selHeading, bearing, distance, courseDeviation } = values;
     const courseAngle = (course ?? 0) - heading;
@@ -58,7 +59,8 @@ export const ehsi: Instrument = {
       layers.push(text(`CRS ${formatHeading(course)}`, 250, 25, MEDIUM, LIME));
     }
     if (distance != undefined) {
-      const label = `${Math.abs(distance).toFixed(1).padStart(4)} NM`;
+      const shown = Math.abs(toDisplay("distance", units, distance));
+      const label = `${shown.toFixed(1).padStart(4)} ${displayUnit("distance", units).short}`;
       layers.push(text(label, 250, 275, MEDIUM, WHITE));
     }
     layers.push({ type: "image", asset: "ehsi_mark" });

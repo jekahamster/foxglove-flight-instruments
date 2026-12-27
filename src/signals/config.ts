@@ -1,3 +1,4 @@
+import { DEFAULT_UNITS, DisplayUnits, parseDisplayUnits } from "./displayUnits";
 import { SIGNALS, SignalId } from "./signals";
 
 export type SignalConfig = {
@@ -5,13 +6,11 @@ export type SignalConfig = {
   path?: string;
   /** Id of the unit the message value is in; see UNITS. */
   unit?: string;
-  /** Fixed value, in the instrument's own unit. */
+  /** Fixed value, in the unit named in SIGNALS whatever the display unit is. */
   constant?: number;
 };
 
 export type SignalConfigs = Partial<Record<SignalId, SignalConfig>>;
-
-export type PressureMode = "STD" | "IN" | "MB";
 
 export type PanelConfig = {
   signals: SignalConfigs;
@@ -19,14 +18,18 @@ export type PanelConfig = {
   demo: boolean;
   /** Seconds without a message before a signal is flagged; 0 disables the check. */
   staleTimeout: number;
-  pressureMode: PressureMode;
+  /** Units the instruments are drawn in. */
+  units: DisplayUnits;
+  /** Show STD instead of the altimeter setting. */
+  stdPressure: boolean;
 };
 
 export const DEFAULT_CONFIG: PanelConfig = {
   signals: {},
   demo: false,
   staleTimeout: 2,
-  pressureMode: "IN",
+  units: DEFAULT_UNITS,
+  stdPressure: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -51,6 +54,10 @@ export function parseConfig(state: unknown): PanelConfig {
     }
   }
   const { staleTimeout, pressureMode } = state;
+  // Layouts from version 0.1.0 have one pressureMode, "IN", "MB" or "STD", instead of these two.
+  const defaultUnits: DisplayUnits =
+    pressureMode === "MB" ? { ...DEFAULT_UNITS, pressure: "hpa" } : DEFAULT_UNITS;
+  const stdPressure = state.stdPressure ?? pressureMode === "STD";
   return {
     signals,
     demo: state.demo === true,
@@ -58,9 +65,7 @@ export function parseConfig(state: unknown): PanelConfig {
       typeof staleTimeout === "number" && staleTimeout >= 0
         ? staleTimeout
         : DEFAULT_CONFIG.staleTimeout,
-    pressureMode:
-      pressureMode === "STD" || pressureMode === "MB" || pressureMode === "IN"
-        ? pressureMode
-        : DEFAULT_CONFIG.pressureMode,
+    units: isRecord(state.units) ? parseDisplayUnits(state.units, defaultUnits) : defaultUnits,
+    stdPressure: stdPressure === true,
   };
 }

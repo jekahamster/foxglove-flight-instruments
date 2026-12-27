@@ -115,6 +115,13 @@ const PANELS: [ref: string, name: string, size: number][] = [
   ["eadi", "EADI (Primary Flight Display)", 600],
 ];
 
+/** Unit names below the tapes, in screenshot pixels: an addition the Qt widget does not have. */
+const EADI_UNIT_NAMES = [
+  { x: 60, y: 474, w: 52, h: 24 },
+  { x: 476, y: 474, w: 52, h: 24 },
+  { x: 548, y: 410, w: 44, h: 24 },
+];
+
 let browser: Browser;
 let page: Page;
 
@@ -193,6 +200,9 @@ describe("matches the Qt widgets", () => {
       const expected = PNG.sync.read(
         fs.readFileSync(path.join(root, `tests/reference/ref_${ref}_${index}.png`)),
       );
+      for (const box of ref === "eadi" ? EADI_UNIT_NAMES : []) {
+        PNG.bitblt(expected, actual, box.x, box.y, box.w, box.h, box.x, box.y);
+      }
       const diff = new PNG({ width: size, height: size });
       const count = pixelmatch(actual.data, expected.data, diff.data, size, size, {
         threshold: 0.2,
@@ -251,6 +261,24 @@ describe("panel behaviour", () => {
     for (let y = 0; y < 99; y++) {
       expect(rowIsBlack(y) && rowIsBlack(499 - y)).toBe(true);
     }
+  });
+
+  it("redraws the scale when the display unit is changed in the settings", async () => {
+    await mount("Vertical Speed Indicator", 480, 480, {
+      signals: { climbRate: { path: "/t.v", unit: "mps" } },
+    });
+    await send({ currentFrame: [message({ v: 5 })], currentTime: { sec: 1, nsec: 0 } });
+    const labels = async () => await page.locator("svg text").allTextContents();
+    expect(await labels()).toEqual([]);
+    await page.evaluate(() => {
+      (window as any).context.settings.actionHandler({
+        action: "update",
+        payload: { path: ["signals", "climbRate", "display"], input: "select", value: "mps" },
+      });
+    });
+    await expect.poll(labels).toContain("PER SECOND");
+    expect(await banner()).toEqual([]);
+    await page.screenshot({ path: path.join(outDir, "vsi_mps.png") });
   });
 
   it("animates demo data and lays out the basic six", async () => {

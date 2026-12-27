@@ -131,7 +131,6 @@ function slipFromAcceleration(id: string, label: string, sign: number): Unit {
 
 const QUAT_NED = "Quaternion, FRD to NED (PX4)";
 const QUAT_ENU = "Quaternion, FLU to ENU (ROS)";
-const RAW = "As is (no conversion)";
 
 /** Units selectable for each quantity. The first is the default. */
 export const UNITS: Record<Quantity, readonly Unit[]> = {
@@ -164,20 +163,17 @@ export const UNITS: Record<Quantity, readonly Unit[]> = {
     scaled("m", "Metres", FT_PER_M),
     scaled("m_down", "Metres, + down (NED z)", -FT_PER_M),
     scaled("mm", "Millimetres (MAVLink)", FT_PER_M / 1000),
-    scaled("raw", RAW, 1),
   ],
   speed: [
     speed("kt", "Knots", 1),
     speed("mps", "m/s", KT_PER_MPS),
     speed("kmh", "km/h", 1 / 1.852),
     speed("mph", "mph", 1.609344 / 1.852),
-    speed("raw", RAW, 1),
   ],
   climb: [
     scaled("fpm", "ft/min", 1),
     scaled("mps", "m/s", 60 * FT_PER_M),
     scaled("mps_down", "m/s, + down (NED vz)", -60 * FT_PER_M),
-    scaled("raw", RAW, 1),
   ],
   rate: [
     scaled("dps", "deg/s, + right", 1),
@@ -200,7 +196,6 @@ export const UNITS: Record<Quantity, readonly Unit[]> = {
     scaled("nm", "Nautical miles", 1),
     scaled("m", "Metres", 1 / 1852),
     scaled("km", "Kilometres", 1 / 1.852),
-    scaled("raw", RAW, 1),
   ],
   ratio: [scaled("unit", "-1 to 1", 1), scaled("percent", "-100 to 100 %", 0.01)],
   number: [scaled("number", "Number", 1)],

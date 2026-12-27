@@ -2,7 +2,7 @@ import { MessageEvent } from "@foxglove/extension";
 import { describe, expect, it } from "vitest";
 
 import { SignalStore } from "../src/signals/SignalStore";
-import { parseConfig } from "../src/signals/config";
+import { DEFAULT_CONFIG, parseConfig } from "../src/signals/config";
 import { getAtPath, parseMessagePath } from "../src/signals/messagePath";
 import { Quantity, findUnit } from "../src/signals/units";
 
@@ -157,8 +157,21 @@ describe("parseConfig", () => {
     ).toEqual({
       demo: false,
       staleTimeout: 2,
-      pressureMode: "IN",
+      units: DEFAULT_CONFIG.units,
+      stdPressure: false,
       signals: { pitch: { path: undefined, unit: undefined, constant: undefined } },
     });
+  });
+  it("keeps valid display units and converts the pressure mode of version 0.1.0", () => {
+    const { units } = DEFAULT_CONFIG;
+    expect(parseConfig({ units: { altitude: "m", speed: "warp" } }).units).toEqual({
+      ...units,
+      altitude: "m",
+    });
+    expect(parseConfig({ pressureMode: "MB" })).toMatchObject({
+      units: { ...units, pressure: "hpa" },
+      stdPressure: false,
+    });
+    expect(parseConfig({ pressureMode: "STD" })).toMatchObject({ units, stdPressure: true });
   });
 });

@@ -55,9 +55,11 @@ In the panel settings, **Apply preset** fills in topics for:
 Or set each signal yourself:
 
 - **Message path**: `/topic.field[0].sub`. Filters, slices and functions are not supported.
-- **Source unit**: converts to the instrument's unit and sign convention. Roll, pitch and heading
+- **Source unit**: the unit and sign convention of the number in the message. Roll, pitch and heading
   can be read directly from a quaternion, in either the ROS (FLU to ENU) or the PX4 (FRD to NED)
-  convention. "As is" shows the number unconverted, e.g. for metric tapes.
+  convention.
+- **Display unit**: the unit of the instrument's scale, e.g. m/s instead of ft/min. **Unit system** under
+  General switches all of them between US, European and metric units, see [display units](docs/units.md).
 - **Fixed value**: used when there is no path, e.g. for Vne or the altimeter setting.
 
 Notes:
