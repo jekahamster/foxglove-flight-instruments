@@ -9,6 +9,7 @@ import { PANELS } from "../src/panel/panels";
 import { reduceSettings } from "../src/panel/settings";
 import { DEFAULT_CONFIG } from "../src/signals/config";
 import { parseMessagePath } from "../src/signals/messagePath";
+import { SignalStore } from "../src/signals/SignalStore";
 import { PRESETS } from "../src/signals/presets";
 import { SignalId, getSignal } from "../src/signals/signals";
 import { UNITS } from "../src/signals/units";
@@ -72,6 +73,24 @@ describe("presets", () => {
       const { quantity } = getSignal(id as SignalId);
       expect(UNITS[quantity].map((unit) => unit.id)).toContain(config.unit);
     }
+  });
+  it("reads altitude and climb rate from ros_gz_interfaces/msg/Altimeter", () => {
+    const store = new SignalStore();
+    const gazebo = PRESETS.find((preset) => preset.id === "gazebo")!;
+    store.configure(["altitude", "climbRate"], gazebo.signals);
+    store.ingest([
+      {
+        topic: "/altimeter",
+        schemaName: "ros_gz_interfaces/msg/Altimeter",
+        message: { vertical_position: 100, vertical_velocity: -2, vertical_reference: 5 },
+        receiveTime: { sec: 1, nsec: 0 },
+        sizeInBytes: 0,
+      },
+    ]);
+    const { values, problems } = store.snapshot({ sec: 1, nsec: 0 }, 2);
+    expect(problems).toEqual([]);
+    expect(values.altitude).toBeCloseTo(328.084, 3);
+    expect(values.climbRate).toBeCloseTo(-393.701, 3);
   });
 });
 

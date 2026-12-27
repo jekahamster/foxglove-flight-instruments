@@ -5,6 +5,7 @@ export type Preset = { id: string; label: string; signals: SignalConfigs };
 const MAVROS_ORIENTATION = "/mavros/imu/data.orientation";
 const PX4_ATTITUDE = "/fmu/out/vehicle_attitude.q";
 const PX4_POSITION = "/fmu/out/vehicle_local_position";
+const GZ_ODOMETRY = "/model/vehicle/odometry";
 
 export const PRESETS: readonly Preset[] = [
   {
@@ -49,6 +50,21 @@ export const PRESETS: readonly Preset[] = [
       airspeed: { path: "/odom.twist.twist.linear", unit: "mps" },
       turnRate: { path: "/imu/data.angular_velocity.z", unit: "rps_left" },
       slipSkid: { path: "/imu/data.linear_acceleration.y", unit: "accel_flu" },
+    },
+  },
+  {
+    id: "gazebo",
+    label: "Gazebo (ros_gz_bridge, ros_gz_interfaces)",
+    signals: {
+      // Not from the IMU: Gazebo reports its orientation relative to the initial pose by default.
+      roll: { path: `${GZ_ODOMETRY}.pose.pose.orientation`, unit: "quat_enu" },
+      pitch: { path: `${GZ_ODOMETRY}.pose.pose.orientation`, unit: "quat_enu" },
+      heading: { path: `${GZ_ODOMETRY}.pose.pose.orientation`, unit: "quat_enu" },
+      altitude: { path: "/altimeter.vertical_position", unit: "m" },
+      airspeed: { path: `${GZ_ODOMETRY}.twist.twist.linear`, unit: "mps" },
+      climbRate: { path: "/altimeter.vertical_velocity", unit: "mps" },
+      turnRate: { path: "/imu.angular_velocity.z", unit: "rps_left" },
+      slipSkid: { path: "/imu.linear_acceleration.y", unit: "accel_flu" },
     },
   },
 ];

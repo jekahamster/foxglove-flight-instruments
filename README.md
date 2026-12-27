@@ -13,14 +13,16 @@ Flight instrument panels for aerial vehicles, ported from the Qt widgets in
 | <img src="docs/panels/ehsi.png" width="120" alt="">                     | [EHSI (Horizontal Situation)](docs/panels.md#ehsi-horizontal-situation)     | Compass with course, deviation, bearing and distance       | `VfrHud`, `Odometry`, `VehicleAttitude`, `NavControllerOutput`                              |
 | <img src="docs/panels/basic-six.png" width="120" alt="">                | [Basic Six](docs/panels.md#basic-six)                                       | All six gauges below in one panel                          | All types listed below                                                                      |
 | <img src="docs/panels/attitude-indicator.png" width="120" alt="">       | [Attitude Indicator](docs/panels.md#attitude-indicator)                     | Roll and pitch                                             | `Imu`, `Odometry`, `PoseStamped`, `VehicleAttitude`                                         |
-| <img src="docs/panels/altimeter.png" width="120" alt="">                | [Altimeter](docs/panels.md#altimeter)                                       | Altitude and altimeter setting                             | `VfrHud`, `Altitude`, `Odometry`, `VehicleLocalPosition`                                    |
+| <img src="docs/panels/altimeter.png" width="120" alt="">                | [Altimeter](docs/panels.md#altimeter)                                       | Altitude and altimeter setting                             | `VfrHud`, `Altitude`, `Altimeter` (Gazebo), `Odometry`, `VehicleLocalPosition`, `Float64`   |
 | <img src="docs/panels/airspeed-indicator.png" width="120" alt="">       | [Airspeed Indicator](docs/panels.md#airspeed-indicator)                     | Airspeed in knots                                          | `VfrHud`, `AirspeedValidated`, `Odometry`, `TwistStamped`                                   |
 | <img src="docs/panels/heading-indicator.png" width="120" alt="">        | [Heading Indicator](docs/panels.md#heading-indicator)                       | Compass heading                                            | `VfrHud`, `Imu`, `Odometry`, `VehicleAttitude`                                              |
 | <img src="docs/panels/turn-coordinator.png" width="120" alt="">         | [Turn Coordinator](docs/panels.md#turn-coordinator)                         | Turn rate and slip / skid ball                             | `Imu`, `SensorCombined`                                                                     |
-| <img src="docs/panels/vertical-speed-indicator.png" width="120" alt=""> | [Vertical Speed Indicator](docs/panels.md#vertical-speed-indicator)         | Climb rate                                                 | `VfrHud`, `VehicleLocalPosition`                                                            |
+| <img src="docs/panels/vertical-speed-indicator.png" width="120" alt=""> | [Vertical Speed Indicator](docs/panels.md#vertical-speed-indicator)         | Climb rate                                                 | `VfrHud`, `Altimeter` (Gazebo), `VehicleLocalPosition`, `Float64`                           |
 
 The topic types are examples: a panel accepts **any** message type that has a suitable number,
-quaternion or vector field. See the [panel reference](docs/panels.md) for each panel's signals, fields,
+quaternion or vector field. Plain numbers work for every signal, e.g. `std_msgs/msg/Float32` or
+`Float64` with the path `/my_altitude.data`. The path must end at the number: the topic name alone is
+shown as INVALID. See the [panel reference](docs/panels.md) for each panel's signals, fields,
 units and ranges.
 
 These are for visualization and debugging, not for flying an aircraft.
@@ -43,11 +45,12 @@ To try it, open `examples/sample-flight.mcap`, add a panel and apply the MAVROS 
 
 In the panel settings, **Apply preset** fills in topics for:
 
-| Preset             | Topics                                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------- |
-| MAVROS             | `/mavros/imu/data`, `/mavros/vfr_hud`                                                          |
-| PX4 uXRCE-DDS      | `/fmu/out/vehicle_attitude`, `vehicle_local_position`, `airspeed_validated`, `sensor_combined` |
-| ROS odometry + IMU | `/odom`, `/imu/data`                                                                           |
+| Preset                   | Topics                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| MAVROS                   | `/mavros/imu/data`, `/mavros/vfr_hud`                                                          |
+| PX4 uXRCE-DDS            | `/fmu/out/vehicle_attitude`, `vehicle_local_position`, `airspeed_validated`, `sensor_combined` |
+| ROS odometry + IMU       | `/odom`, `/imu/data`                                                                           |
+| Gazebo (`ros_gz_bridge`) | `/altimeter`, `/imu`, `/model/vehicle/odometry`                                                |
 
 Or set each signal yourself:
 
@@ -64,6 +67,8 @@ Notes:
 - PX4 altitude is `-z`, the height above the local origin and not above sea level.
 - The ROS preset shows odometry speed as airspeed, and `/odom` heading is only relative to north
   if the odometry frame is ENU aligned.
+- The Gazebo preset expects bridged topics; replace `vehicle` with your model's name. See
+  [Gazebo](docs/panels.md#gazebo-ros_gz_interfaces) for the bridge command.
 - Optional EADI and EHSI symbols (bugs, flight director, deviation scales, flight path marker)
   appear only when their signal is configured.
 

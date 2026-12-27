@@ -43,6 +43,37 @@ The last three columns are the fields used by the presets. "-" means the preset 
 
 Any signal can also be a fixed value instead of a path.
 
+Each panel below has a table of accepted topic types with their full names. The tables list common
+types, not all of them: any type with a suitable field works. In ROS 1 the names have no `/msg/`, e.g.
+`sensor_msgs/Imu`.
+
+### Gazebo (`ros_gz_interfaces`)
+
+The Gazebo preset reads topics bridged to ROS 2 by `ros_gz_bridge`:
+
+| Signal               | Topic type                        | Message path                                    |
+| -------------------- | --------------------------------- | ----------------------------------------------- |
+| Altitude             | `ros_gz_interfaces/msg/Altimeter` | `/altimeter.vertical_position`                  |
+| Climb rate           | `ros_gz_interfaces/msg/Altimeter` | `/altimeter.vertical_velocity`                  |
+| Roll, pitch, heading | `nav_msgs/msg/Odometry`           | `/model/vehicle/odometry.pose.pose.orientation` |
+| Airspeed             | `nav_msgs/msg/Odometry`           | `/model/vehicle/odometry.twist.twist.linear`    |
+| Turn rate            | `sensor_msgs/msg/Imu`             | `/imu.angular_velocity.z`                       |
+| Slip / skid          | `sensor_msgs/msg/Imu`             | `/imu.linear_acceleration.y`                    |
+
+```sh
+ros2 run ros_gz_bridge parameter_bridge \
+  /altimeter@ros_gz_interfaces/msg/Altimeter[gz.msgs.Altimeter \
+  /imu@sensor_msgs/msg/Imu[gz.msgs.IMU \
+  /model/vehicle/odometry@nav_msgs/msg/Odometry[gz.msgs.Odometry
+```
+
+- Change the topics to match your model and the `<topic>` of its sensors.
+- The world needs the altimeter and IMU sensor systems, and the model the `OdometryPublisher` system
+  with `<dimensions>3</dimensions>`; its default of 2 is for ground vehicles.
+- `vertical_position` is relative to `vertical_reference`, not to sea level.
+- The airspeed shown is the speed over ground, so it ignores wind.
+- To show elements of a `ros_gz_interfaces/msg/Float32Array`, index them: `/topic.data[0]`.
+
 ## EADI (Primary Flight Display)
 
 <img src="panels/eadi.png" width="400" alt="EADI panel">
@@ -72,6 +103,34 @@ Range: altitude 0 to 99,999 ft (negative altitude shows 0), climb rate ±6,800 f
 ±6 deg/s. **Pressure display** in the settings switches the altimeter setting between inHg, millibar
 and STD.
 
+### Accepted topic types: EADI
+
+| Topic type                                     | Signals it can supply                                                   |
+| ---------------------------------------------- | ----------------------------------------------------------------------- |
+| `sensor_msgs/msg/Imu`                          | Roll, pitch, heading, turn rate, slip / skid                            |
+| `nav_msgs/msg/Odometry`                        | Roll, pitch, altitude, airspeed, heading, turn rate, climb rate         |
+| `geometry_msgs/msg/PoseStamped`                | Roll, pitch, altitude, heading                                          |
+| `geometry_msgs/msg/PoseWithCovarianceStamped`  | Roll, pitch, heading                                                    |
+| `geometry_msgs/msg/QuaternionStamped`          | Roll, pitch, heading                                                    |
+| `px4_msgs/msg/VehicleAttitude`                 | Roll, pitch, heading                                                    |
+| `std_msgs/msg/Float32`                         | Every signal, one number each                                           |
+| `std_msgs/msg/Float64`                         | Every signal, one number each                                           |
+| `ros_gz_interfaces/msg/Float32Array`           | Every signal, one number each                                           |
+| `mavros_msgs/msg/VfrHud`                       | Altitude, airspeed, heading, climb rate                                 |
+| `mavros_msgs/msg/Altitude`                     | Altitude                                                                |
+| `ros_gz_interfaces/msg/Altimeter`              | Altitude, climb rate                                                    |
+| `sensor_msgs/msg/NavSatFix`                    | Altitude                                                                |
+| `px4_msgs/msg/VehicleLocalPosition`            | Altitude, heading, climb rate                                           |
+| `px4_msgs/msg/AirspeedValidated`               | Airspeed                                                                |
+| `geometry_msgs/msg/TwistStamped`               | Airspeed, turn rate, climb rate                                         |
+| `geometry_msgs/msg/TwistWithCovarianceStamped` | Airspeed                                                                |
+| `px4_msgs/msg/SensorCombined`                  | Turn rate, slip / skid                                                  |
+| `px4_msgs/msg/VehicleAngularVelocity`          | Turn rate                                                               |
+| `mavros_msgs/msg/NavControllerOutput`          | Flight director roll (`.nav_roll`) and pitch (`.nav_pitch`), in degrees |
+| `std_msgs/msg/Bool`                            | Stall warning (`.data`)                                                 |
+
+The fields and units are in the tables of the individual gauges below.
+
 ## EHSI (Horizontal Situation)
 
 <img src="panels/ehsi.png" width="400" alt="EHSI panel">
@@ -93,6 +152,37 @@ The presets only set heading. With ArduPilot or PX4 through MAVROS,
 `mavros_msgs/msg/NavControllerOutput` can supply the rest: `.nav_bearing` for course,
 `.target_bearing` for bearing (both in degrees), and `.wp_dist` for distance (in metres).
 
+### Accepted topic types: EHSI
+
+| Signal                                             | Topic type                                    | Field                    | Source unit                   |
+| -------------------------------------------------- | --------------------------------------------- | ------------------------ | ----------------------------- |
+| Heading                                            | `mavros_msgs/msg/VfrHud`                      | `.heading`               | Degrees, clockwise from north |
+| Heading                                            | `sensor_msgs/msg/Imu`                         | `.orientation`           | Quaternion, FLU to ENU (ROS)  |
+| Heading                                            | `nav_msgs/msg/Odometry`                       | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS)  |
+| Heading                                            | `geometry_msgs/msg/PoseStamped`               | `.pose.orientation`      | Quaternion, FLU to ENU (ROS)  |
+| Heading                                            | `geometry_msgs/msg/PoseWithCovarianceStamped` | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS)  |
+| Heading                                            | `geometry_msgs/msg/QuaternionStamped`         | `.quaternion`            | Quaternion, FLU to ENU (ROS)  |
+| Heading                                            | `px4_msgs/msg/VehicleAttitude`                | `.q`                     | Quaternion, FRD to NED (PX4)  |
+| Heading                                            | `px4_msgs/msg/VehicleLocalPosition`           | `.heading`               | Radians, clockwise from north |
+| Heading                                            | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Heading                                            | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Heading                                            | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+| Course                                             | `mavros_msgs/msg/NavControllerOutput`         | `.nav_bearing`           | Degrees, clockwise from north |
+| Course                                             | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Course                                             | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Course                                             | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+| Bearing                                            | `mavros_msgs/msg/NavControllerOutput`         | `.target_bearing`        | Degrees, clockwise from north |
+| Bearing                                            | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Bearing                                            | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Bearing                                            | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+| Distance                                           | `mavros_msgs/msg/NavControllerOutput`         | `.wp_dist`               | Metres                        |
+| Distance                                           | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Distance                                           | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Distance                                           | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+| Selected heading, course deviation, TO / FROM flag | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Selected heading, course deviation, TO / FROM flag | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Selected heading, course deviation, TO / FROM flag | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+
 ## Basic Six
 
 <img src="panels/basic-six.png" width="600" alt="Basic Six panel">
@@ -101,6 +191,32 @@ The six classic cockpit gauges in one panel, sharing one set of signals. The gri
 panel's shape. Accepts every [main signal](#main-signals-and-typical-topic-types). Each gauge is
 described below and is also available as its own panel.
 
+### Accepted topic types: Basic Six
+
+| Topic type                                     | Signals it can supply                                           |
+| ---------------------------------------------- | --------------------------------------------------------------- |
+| `sensor_msgs/msg/Imu`                          | Roll, pitch, heading, turn rate, slip / skid                    |
+| `nav_msgs/msg/Odometry`                        | Roll, pitch, altitude, airspeed, heading, turn rate, climb rate |
+| `geometry_msgs/msg/PoseStamped`                | Roll, pitch, altitude, heading                                  |
+| `geometry_msgs/msg/PoseWithCovarianceStamped`  | Roll, pitch, heading                                            |
+| `geometry_msgs/msg/QuaternionStamped`          | Roll, pitch, heading                                            |
+| `px4_msgs/msg/VehicleAttitude`                 | Roll, pitch, heading                                            |
+| `std_msgs/msg/Float32`                         | Every signal, one number each                                   |
+| `std_msgs/msg/Float64`                         | Every signal, one number each                                   |
+| `ros_gz_interfaces/msg/Float32Array`           | Every signal, one number each                                   |
+| `mavros_msgs/msg/VfrHud`                       | Altitude, airspeed, heading, climb rate                         |
+| `mavros_msgs/msg/Altitude`                     | Altitude                                                        |
+| `ros_gz_interfaces/msg/Altimeter`              | Altitude, climb rate                                            |
+| `sensor_msgs/msg/NavSatFix`                    | Altitude                                                        |
+| `px4_msgs/msg/VehicleLocalPosition`            | Altitude, heading, climb rate                                   |
+| `px4_msgs/msg/AirspeedValidated`               | Airspeed                                                        |
+| `geometry_msgs/msg/TwistStamped`               | Airspeed, turn rate, climb rate                                 |
+| `geometry_msgs/msg/TwistWithCovarianceStamped` | Airspeed                                                        |
+| `px4_msgs/msg/SensorCombined`                  | Turn rate, slip / skid                                          |
+| `px4_msgs/msg/VehicleAngularVelocity`          | Turn rate                                                       |
+
+The fields and units are in the tables of the individual gauges below.
+
 ## Attitude Indicator
 
 <img src="panels/attitude-indicator.png" width="240" alt="Attitude Indicator panel">
@@ -108,9 +224,21 @@ described below and is also available as its own panel.
 Artificial horizon: the vehicle's bank and nose up or down angle.
 
 - **Signals**: roll, pitch
-- **Typical topic types**: `sensor_msgs/msg/Imu`, `nav_msgs/msg/Odometry`,
-  `geometry_msgs/msg/PoseStamped`, `px4_msgs/msg/VehicleAttitude`
 - **Range**: roll ±180°, pitch ±25°. Use the EADI for larger pitch angles.
+
+### Accepted topic types: Attitude Indicator
+
+| Signal      | Topic type                                    | Field                    | Source unit                  |
+| ----------- | --------------------------------------------- | ------------------------ | ---------------------------- |
+| Roll, pitch | `sensor_msgs/msg/Imu`                         | `.orientation`           | Quaternion, FLU to ENU (ROS) |
+| Roll, pitch | `nav_msgs/msg/Odometry`                       | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS) |
+| Roll, pitch | `geometry_msgs/msg/PoseStamped`               | `.pose.orientation`      | Quaternion, FLU to ENU (ROS) |
+| Roll, pitch | `geometry_msgs/msg/PoseWithCovarianceStamped` | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS) |
+| Roll, pitch | `geometry_msgs/msg/QuaternionStamped`         | `.quaternion`            | Quaternion, FLU to ENU (ROS) |
+| Roll, pitch | `px4_msgs/msg/VehicleAttitude`                | `.q`                     | Quaternion, FRD to NED (PX4) |
+| Roll, pitch | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data            |
+| Roll, pitch | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data            |
+| Roll, pitch | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data            |
 
 ## Altimeter
 
@@ -120,9 +248,28 @@ Altitude in feet. The long hand shows hundreds, the short hand thousands, and th
 of thousands. The window on the right shows the altimeter setting; it does not correct the altitude.
 
 - **Signals**: altitude, altimeter setting (optional, 29.92 inHg when unset)
-- **Typical topic types**: `mavros_msgs/msg/VfrHud`, `mavros_msgs/msg/Altitude` (`.amsl` or
-  `.relative`), `px4_msgs/msg/VehicleLocalPosition`, `nav_msgs/msg/Odometry`
 - **Range**: altimeter setting 28.0 to 31.5 inHg
+
+### Accepted topic types: Altimeter
+
+| Signal            | Topic type                           | Field                   | Source unit            |
+| ----------------- | ------------------------------------ | ----------------------- | ---------------------- |
+| Altitude          | `mavros_msgs/msg/VfrHud`             | `.altitude`             | Metres                 |
+| Altitude          | `mavros_msgs/msg/Altitude`           | `.amsl`                 | Metres                 |
+| Altitude          | `mavros_msgs/msg/Altitude`           | `.relative`             | Metres                 |
+| Altitude          | `ros_gz_interfaces/msg/Altimeter`    | `.vertical_position`    | Metres                 |
+| Altitude          | `sensor_msgs/msg/NavSatFix`          | `.altitude`             | Metres                 |
+| Altitude          | `nav_msgs/msg/Odometry`              | `.pose.pose.position.z` | Metres                 |
+| Altitude          | `geometry_msgs/msg/PoseStamped`      | `.pose.position.z`      | Metres                 |
+| Altitude          | `px4_msgs/msg/VehicleLocalPosition`  | `.z`                    | Metres, + down (NED z) |
+| Altitude          | `std_msgs/msg/Float32`               | `.data`                 | Unit of your data      |
+| Altitude          | `std_msgs/msg/Float64`               | `.data`                 | Unit of your data      |
+| Altitude          | `ros_gz_interfaces/msg/Float32Array` | `.data[0]`              | Unit of your data      |
+| Altimeter setting | `std_msgs/msg/Float32`               | `.data`                 | Unit of your data      |
+| Altimeter setting | `std_msgs/msg/Float64`               | `.data`                 | Unit of your data      |
+| Altimeter setting | `ros_gz_interfaces/msg/Float32Array` | `.data[0]`              | Unit of your data      |
+
+`NavSatFix` altitude is above the WGS 84 ellipsoid, not above sea level.
 
 ## Airspeed Indicator
 
@@ -132,10 +279,22 @@ Airspeed in knots. The colored arcs are part of the artwork, are those of a ligh
 cannot be changed.
 
 - **Signals**: airspeed
-- **Typical topic types**: `mavros_msgs/msg/VfrHud`, `px4_msgs/msg/AirspeedValidated`,
-  `nav_msgs/msg/Odometry` or `geometry_msgs/msg/TwistStamped` (`.twist.linear`) for the magnitude of
-  the velocity
 - **Range**: 0 to 235 kt
+
+### Accepted topic types: Airspeed Indicator
+
+| Signal   | Topic type                                     | Field                      | Source unit       |
+| -------- | ---------------------------------------------- | -------------------------- | ----------------- |
+| Airspeed | `mavros_msgs/msg/VfrHud`                       | `.airspeed`                | m/s               |
+| Airspeed | `px4_msgs/msg/AirspeedValidated`               | `.calibrated_airspeed_m_s` | m/s               |
+| Airspeed | `nav_msgs/msg/Odometry`                        | `.twist.twist.linear`      | m/s               |
+| Airspeed | `geometry_msgs/msg/TwistStamped`               | `.twist.linear`            | m/s               |
+| Airspeed | `geometry_msgs/msg/TwistWithCovarianceStamped` | `.twist.twist.linear`      | m/s               |
+| Airspeed | `std_msgs/msg/Float32`                         | `.data`                    | Unit of your data |
+| Airspeed | `std_msgs/msg/Float64`                         | `.data`                    | Unit of your data |
+| Airspeed | `ros_gz_interfaces/msg/Float32Array`           | `.data[0]`                 | Unit of your data |
+
+`Odometry` and the twist types show the magnitude of the velocity, which is not true airspeed in wind.
 
 ## Heading Indicator
 
@@ -145,8 +304,24 @@ Compass card that rotates under a fixed aircraft symbol. The heading is read at 
 degrees.
 
 - **Signals**: heading
-- **Typical topic types**: `mavros_msgs/msg/VfrHud`, `sensor_msgs/msg/Imu`, `nav_msgs/msg/Odometry`,
-  `px4_msgs/msg/VehicleAttitude`
+
+### Accepted topic types: Heading Indicator
+
+| Signal  | Topic type                                    | Field                    | Source unit                   |
+| ------- | --------------------------------------------- | ------------------------ | ----------------------------- |
+| Heading | `mavros_msgs/msg/VfrHud`                      | `.heading`               | Degrees, clockwise from north |
+| Heading | `sensor_msgs/msg/Imu`                         | `.orientation`           | Quaternion, FLU to ENU (ROS)  |
+| Heading | `nav_msgs/msg/Odometry`                       | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS)  |
+| Heading | `geometry_msgs/msg/PoseStamped`               | `.pose.orientation`      | Quaternion, FLU to ENU (ROS)  |
+| Heading | `geometry_msgs/msg/PoseWithCovarianceStamped` | `.pose.pose.orientation` | Quaternion, FLU to ENU (ROS)  |
+| Heading | `geometry_msgs/msg/QuaternionStamped`         | `.quaternion`            | Quaternion, FLU to ENU (ROS)  |
+| Heading | `px4_msgs/msg/VehicleAttitude`                | `.q`                     | Quaternion, FRD to NED (PX4)  |
+| Heading | `px4_msgs/msg/VehicleLocalPosition`           | `.heading`               | Radians, clockwise from north |
+| Heading | `std_msgs/msg/Float32`                        | `.data`                  | Unit of your data             |
+| Heading | `std_msgs/msg/Float64`                        | `.data`                  | Unit of your data             |
+| Heading | `ros_gz_interfaces/msg/Float32Array`          | `.data[0]`               | Unit of your data             |
+
+ROS orientations give a true heading only if their frame is ENU aligned.
 
 ## Turn Coordinator
 
@@ -156,10 +331,27 @@ The aircraft symbol tilts with the rate of turn; its wing meets the lower mark a
 circle in two minutes. The ball shows whether the turn is coordinated: it stays centered when it is.
 
 - **Signals**: turn rate, slip / skid
-- **Typical topic types**: `sensor_msgs/msg/Imu`, `px4_msgs/msg/SensorCombined`
 - **Range**: turn rate ±6 deg/s, slip ±15°
 - The presets use the body yaw rate, which is close to the turn rate at small bank angles, and derive
   slip from lateral acceleration.
+
+### Accepted topic types: Turn Coordinator
+
+| Signal      | Topic type                            | Field                    | Source unit                               |
+| ----------- | ------------------------------------- | ------------------------ | ----------------------------------------- |
+| Turn rate   | `sensor_msgs/msg/Imu`                 | `.angular_velocity.z`    | rad/s, + left (FLU z, ROS)                |
+| Turn rate   | `nav_msgs/msg/Odometry`               | `.twist.twist.angular.z` | rad/s, + left (FLU z, ROS)                |
+| Turn rate   | `geometry_msgs/msg/TwistStamped`      | `.twist.angular.z`       | rad/s, + left (FLU z, ROS)                |
+| Turn rate   | `px4_msgs/msg/SensorCombined`         | `.gyro_rad[2]`           | rad/s, + right (FRD z)                    |
+| Turn rate   | `px4_msgs/msg/VehicleAngularVelocity` | `.xyz[2]`                | rad/s, + right (FRD z)                    |
+| Turn rate   | `std_msgs/msg/Float32`                | `.data`                  | Unit of your data                         |
+| Turn rate   | `std_msgs/msg/Float64`                | `.data`                  | Unit of your data                         |
+| Turn rate   | `ros_gz_interfaces/msg/Float32Array`  | `.data[0]`               | Unit of your data                         |
+| Slip / skid | `sensor_msgs/msg/Imu`                 | `.linear_acceleration.y` | Lateral accel. m/s², + left (FLU y, ROS)  |
+| Slip / skid | `px4_msgs/msg/SensorCombined`         | `.accelerometer_m_s2[1]` | Lateral accel. m/s², + right (FRD y, PX4) |
+| Slip / skid | `std_msgs/msg/Float32`                | `.data`                  | Unit of your data                         |
+| Slip / skid | `std_msgs/msg/Float64`                | `.data`                  | Unit of your data                         |
+| Slip / skid | `ros_gz_interfaces/msg/Float32Array`  | `.data[0]`               | Unit of your data                         |
 
 ## Vertical Speed Indicator
 
@@ -168,6 +360,19 @@ circle in two minutes. The ball shows whether the turn is coordinated: it stays 
 Climb or descent rate, marked in hundreds of feet per minute. The needle points left in level flight.
 
 - **Signals**: climb rate
-- **Typical topic types**: `mavros_msgs/msg/VfrHud`, `px4_msgs/msg/VehicleLocalPosition`,
-  `nav_msgs/msg/Odometry` (`.twist.twist.linear.z`, if the twist is not rotated with the body)
 - **Range**: ±2,000 ft/min
+
+### Accepted topic types: Vertical Speed Indicator
+
+| Signal     | Topic type                           | Field                   | Source unit          |
+| ---------- | ------------------------------------ | ----------------------- | -------------------- |
+| Climb rate | `mavros_msgs/msg/VfrHud`             | `.climb`                | m/s                  |
+| Climb rate | `ros_gz_interfaces/msg/Altimeter`    | `.vertical_velocity`    | m/s                  |
+| Climb rate | `nav_msgs/msg/Odometry`              | `.twist.twist.linear.z` | m/s                  |
+| Climb rate | `geometry_msgs/msg/TwistStamped`     | `.twist.linear.z`       | m/s                  |
+| Climb rate | `px4_msgs/msg/VehicleLocalPosition`  | `.vz`                   | m/s, + down (NED vz) |
+| Climb rate | `std_msgs/msg/Float32`               | `.data`                 | Unit of your data    |
+| Climb rate | `std_msgs/msg/Float64`               | `.data`                 | Unit of your data    |
+| Climb rate | `ros_gz_interfaces/msg/Float32Array` | `.data[0]`              | Unit of your data    |
+
+`Odometry` and `TwistStamped` are correct only if the twist is not rotated with the body.
