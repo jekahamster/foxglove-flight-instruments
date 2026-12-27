@@ -18,7 +18,7 @@ import { formatHeading } from "../src/instruments/math";
 import { Layer } from "../src/instruments/types";
 import { bestColumns } from "../src/panel/FlightPanel";
 import { PANELS } from "../src/panel/panels";
-import { buildSettings, reduceSettings } from "../src/panel/settings";
+import { applyPreset, buildSettings, reduceSettings } from "../src/panel/settings";
 import { DEFAULT_CONFIG, PanelConfig } from "../src/signals/config";
 import { DisplayUnits, UNIT_SYSTEMS } from "../src/signals/displayUnits";
 import { parseMessagePath } from "../src/signals/messagePath";
@@ -178,10 +178,41 @@ describe("panels", () => {
 describe("presets", () => {
   it.each(PRESETS)("$id uses valid paths and units", ({ signals }) => {
     for (const [id, config] of Object.entries(signals)) {
+      if (Object.keys(config).length === 0) {
+        continue;
+      }
       expect(parseMessagePath(config.path ?? "").ok).toBe(true);
       const { quantity } = getSignal(id as SignalId);
       expect(UNITS[quantity].map((unit) => unit.id)).toContain(config.unit);
     }
+  });
+  it("shows a left turn of an ArduPilot model in Gazebo as a left turn", () => {
+    const store = new SignalStore();
+    const ids: SignalId[] = ["heading", "pitch", "turnRate", "slipSkid", "airspeed"];
+    const mixed = applyPreset(applyPreset(DEFAULT_CONFIG, "gazebo", ids), "gazebo_ardupilot", ids);
+    store.configure(ids, mixed.signals);
+    // Nose 10 deg up and 30 deg left of the start, for an IMU with x forward, y right, z down.
+    const [p, y] = [(5 * Math.PI) / 180, (-15 * Math.PI) / 180];
+    const orientation = {
+      w: Math.cos(p) * Math.cos(y),
+      x: -Math.sin(p) * Math.sin(y),
+      y: Math.sin(p) * Math.cos(y),
+      z: Math.cos(p) * Math.sin(y),
+    };
+    const message = {
+      orientation,
+      angular_velocity: { x: 0, y: 0, z: -0.1 },
+      linear_acceleration: { x: 0, y: -1, z: -9.8 },
+    };
+    const receiveTime = { sec: 1, nsec: 0 };
+    store.ingest([{ topic: "/imu", schemaName: "", message, receiveTime, sizeInBytes: 0 }]);
+    const { values, problems } = store.snapshot(receiveTime, 2);
+    expect(problems).toEqual([]);
+    expect(values.heading).toBeCloseTo(-30, 6);
+    expect(values.pitch).toBeCloseTo(10, 6);
+    expect(values.turnRate).toBeCloseTo(-5.73, 2);
+    expect(values.slipSkid).toBeGreaterThan(0);
+    expect(values.airspeed).toBeUndefined();
   });
   it("reads altitude and climb rate from ros_gz_interfaces/msg/Altimeter", () => {
     const store = new SignalStore();

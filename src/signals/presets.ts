@@ -1,5 +1,6 @@
 import { SignalConfigs } from "./config";
 
+/** Signals that are not listed keep their settings; an empty object clears them. */
 export type Preset = { id: string; label: string; signals: SignalConfigs };
 
 const MAVROS_ORIENTATION = "/mavros/imu/data.orientation";
@@ -65,6 +66,22 @@ export const PRESETS: readonly Preset[] = [
       climbRate: { path: "/altimeter.vertical_velocity", unit: "mps" },
       turnRate: { path: "/imu.angular_velocity.z", unit: "rps_left" },
       slipSkid: { path: "/imu.linear_acceleration.y", unit: "accel_flu" },
+    },
+  },
+  {
+    id: "gazebo_ardupilot",
+    label: "Gazebo + ArduPilot (/imu, /altimeter)",
+    signals: {
+      // ArduPilot's Gazebo models mount the IMU upside down: x forward, y right, z down.
+      roll: { path: "/imu.orientation", unit: "quat_ned" },
+      pitch: { path: "/imu.orientation", unit: "quat_ned" },
+      heading: { path: "/imu.orientation", unit: "quat_ned" },
+      altitude: { path: "/altimeter.vertical_position", unit: "m" },
+      // Cleared, because no bridged topic has it and another preset may have set a path.
+      airspeed: {},
+      climbRate: { path: "/altimeter.vertical_velocity", unit: "mps" },
+      turnRate: { path: "/imu.angular_velocity.z", unit: "rps" },
+      slipSkid: { path: "/imu.linear_acceleration.y", unit: "accel_frd" },
     },
   },
 ];

@@ -74,6 +74,22 @@ ros2 run ros_gz_bridge parameter_bridge \
 - The airspeed shown is the speed over ground, so it ignores wind.
 - To show elements of a `ros_gz_interfaces/msg/Float32Array`, index them: `/topic.data[0]`.
 
+#### IMU orientation
+
+The Gazebo preset expects an IMU with ROS axes: x forward, y left, z up. ArduPilot's Gazebo models,
+such as the Iris, mount it upside down: x forward, y right, z down. Turns, pitch and heading then
+appear reversed. To tell which one you have, look at `/imu.linear_acceleration.z` while the vehicle
+is level and not accelerating:
+
+| Value      | IMU axes        | Preset             | Source units                                                     |
+| ---------- | --------------- | ------------------ | ---------------------------------------------------------------- |
+| About +9.8 | z up (FLU, ROS) | Gazebo             | "FLU to ENU (ROS)", "+ left (FLU z, ROS)", "+ left (FLU y, ROS)" |
+| About -9.8 | z down (FRD)    | Gazebo + ArduPilot | "FRD to NED (PX4)", "+ right (FRD z)", "+ right (FRD y, PX4)"    |
+
+The Gazebo + ArduPilot preset reads only `/imu` and `/altimeter`. Its heading is relative to the
+direction the vehicle started in unless the IMU sensor has an `<orientation_reference_frame>`, and it
+clears airspeed, because the IMU does not measure it.
+
 ## EADI (Primary Flight Display)
 
 <img src="panels/eadi.png" width="400" alt="EADI panel">

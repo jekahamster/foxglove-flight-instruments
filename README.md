@@ -51,6 +51,7 @@ In the panel settings, **Apply preset** fills in topics for:
 | PX4 uXRCE-DDS            | `/fmu/out/vehicle_attitude`, `vehicle_local_position`, `airspeed_validated`, `sensor_combined` |
 | ROS odometry + IMU       | `/odom`, `/imu/data`                                                                           |
 | Gazebo (`ros_gz_bridge`) | `/altimeter`, `/imu`, `/model/vehicle/odometry`                                                |
+| Gazebo + ArduPilot       | `/altimeter`, `/imu`                                                                           |
 
 Or set each signal yourself:
 
@@ -71,6 +72,8 @@ Notes:
   if the odometry frame is ENU aligned.
 - The Gazebo preset expects bridged topics; replace `vehicle` with your model's name. See
   [Gazebo](docs/panels.md#gazebo-ros_gz_interfaces) for the bridge command.
+- Use the Gazebo + ArduPilot preset if turns are shown in the wrong direction, see
+  [IMU orientation](docs/panels.md#imu-orientation).
 - Optional EADI and EHSI symbols (bugs, flight director, deviation scales, flight path marker)
   appear only when their signal is configured.
 
