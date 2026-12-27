@@ -1,0 +1,54 @@
+import { SignalConfigs } from "./config";
+
+export type Preset = { id: string; label: string; signals: SignalConfigs };
+
+const MAVROS_ORIENTATION = "/mavros/imu/data.orientation";
+const PX4_ATTITUDE = "/fmu/out/vehicle_attitude.q";
+const PX4_POSITION = "/fmu/out/vehicle_local_position";
+
+export const PRESETS: readonly Preset[] = [
+  {
+    id: "mavros",
+    label: "MAVROS (ArduPilot / PX4)",
+    signals: {
+      roll: { path: MAVROS_ORIENTATION, unit: "quat_enu" },
+      pitch: { path: MAVROS_ORIENTATION, unit: "quat_enu" },
+      heading: { path: "/mavros/vfr_hud.heading", unit: "deg" },
+      altitude: { path: "/mavros/vfr_hud.altitude", unit: "m" },
+      airspeed: { path: "/mavros/vfr_hud.airspeed", unit: "mps" },
+      climbRate: { path: "/mavros/vfr_hud.climb", unit: "mps" },
+      turnRate: { path: "/mavros/imu/data.angular_velocity.z", unit: "rps_left" },
+      slipSkid: { path: "/mavros/imu/data.linear_acceleration.y", unit: "accel_flu" },
+    },
+  },
+  {
+    id: "px4",
+    label: "PX4 uXRCE-DDS (px4_msgs)",
+    signals: {
+      roll: { path: PX4_ATTITUDE, unit: "quat_ned" },
+      pitch: { path: PX4_ATTITUDE, unit: "quat_ned" },
+      heading: { path: PX4_ATTITUDE, unit: "quat_ned" },
+      altitude: { path: `${PX4_POSITION}.z`, unit: "m_down" },
+      airspeed: {
+        path: "/fmu/out/airspeed_validated.calibrated_airspeed_m_s",
+        unit: "mps",
+      },
+      climbRate: { path: `${PX4_POSITION}.vz`, unit: "mps_down" },
+      turnRate: { path: "/fmu/out/sensor_combined.gyro_rad[2]", unit: "rps" },
+      slipSkid: { path: "/fmu/out/sensor_combined.accelerometer_m_s2[1]", unit: "accel_frd" },
+    },
+  },
+  {
+    id: "ros",
+    label: "ROS odometry + IMU (/odom, /imu/data)",
+    signals: {
+      roll: { path: "/odom.pose.pose.orientation", unit: "quat_enu" },
+      pitch: { path: "/odom.pose.pose.orientation", unit: "quat_enu" },
+      heading: { path: "/odom.pose.pose.orientation", unit: "quat_enu" },
+      altitude: { path: "/odom.pose.pose.position.z", unit: "m" },
+      airspeed: { path: "/odom.twist.twist.linear", unit: "mps" },
+      turnRate: { path: "/imu/data.angular_velocity.z", unit: "rps_left" },
+      slipSkid: { path: "/imu/data.linear_acceleration.y", unit: "accel_flu" },
+    },
+  },
+];

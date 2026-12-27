@@ -1,0 +1,50 @@
+{
+  "name": "foxglove-flight-instruments",
+  "displayName": "Flight Instruments",
+  "description": "EADI, EHSI and basic six flight instrument panels for aerial vehicles, ported from QFlightinstruments",
+  "publisher": "local",
+  "version": "0.1.0",
+  "license": "MIT",
+  "main": "./dist/extension.js",
+  "keywords": [
+    "foxglove",
+    "flight",
+    "instruments",
+    "pfd",
+    "eadi",
+    "ehsi",
+    "uav"
+  ],
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs",
+    "build": "foxglove-extension build",
+    "foxglove:prepublish": "foxglove-extension build --mode production",
+    "lint": "eslint .",
+    "lint:ci": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "local-install": "foxglove-extension install",
+    "package": "foxglove-extension package",
+    "sample": "node scripts/make-sample.mjs",
+    "test": "npm run build -- --mode production && vitest run",
+    "screenshots": "npm run build -- --mode production && node scripts/make-screenshots.mjs"
+  },
+  "devDependencies": {
+    "@foxglove/eslint-plugin": "2.1.2",
+    "@foxglove/extension": "3.8.2",
+    "@mcap/core": "2.4.0",
+    "@types/node": "26.6.12",
+    "@types/react": "18.3.33",
+    "@types/react-dom": "18.3.7",
+    "create-foxglove-extension": "1.3.2",
+    "eslint": "9.39.5",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.66.1",
+    "pngjs": "7.0.0",
+    "prettier": "3.10.3",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "svgo": "4.1.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}
